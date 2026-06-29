@@ -32,13 +32,17 @@
     </div>
 </div>
 
-<script>
-    // إعدادات الاتصال بالسيرفر مباشرة
-    const API_URL = "https://router.bynara.id/v1/chat/completions";
-    const API_KEY = "sk-nry-YpK8gWMIhKGcXyXsop58WviAhi-i5PlbBT-hoErC3CU"; // ⚠️ ضع مفتاحك الحقيقي هنا
+            <script>
+    // استخدام بروكسي مجاني لكسر حماية الـ CORS
+    const PROXY_URL = "https://cors-anywhere.herokuapp.com/"; 
+    const TARGET_URL = "https://router.bynara.id/v1/chat/completions";
+    
+    // دمج الرابطين معاً
+    const API_URL = PROXY_URL + TARGET_URL;
+    
+    const API_KEY = "sk-nry-YpK8gWMIhKGcXyXsop58WviAhi-i5PlbBT-hoErC3CU"; 
     const MODEL_NAME = "mimo-v2.5-free";
 
-    // ذاكرة المحادثة لتذكر السياق
     let messages = [
         { "role": "system", "content": "أنت مساعد ذكي ومفيد وتتحدث باللغة العربية." }
     ];
@@ -48,23 +52,19 @@
         const text = inputField.value.trim();
         if (!text) return;
 
-        // 1. عرض رسالة المستخدم في الواجهة
         appendMessage(text, 'user');
         inputField.value = '';
-
-        // 2. إضافة الرسالة للذاكرة
         messages.push({ "role": "user", "content": text });
 
-        // 3. عرض رسالة الانتظار
-        const loadingId = appendMessage('⏳ جاري التفكير...', 'ai');
+        const loadingId = appendMessage('⏳ جاري التفكير والاتصال عبر البروكسي...', 'ai');
 
         try {
-            // 4. إرسال طلب HTTP المباشر للسيرفر باستخدام Fetch API
             const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${API_KEY}`,
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest' // ضرورية لتشغيل البروكسي
                 },
                 body: JSON.stringify({
                     model: MODEL_NAME,
@@ -72,49 +72,41 @@
                 })
             });
 
-            // إزالة مؤشر التحميل
             document.getElementById(loadingId).remove();
 
             if (response.ok) {
                 const data = await response.json();
                 const aiResponse = data.choices[0].message.content;
-
-                // 5. عرض إجابة الذكاء الاصطناعي وحفظها في الذاكرة
                 appendMessage(aiResponse, 'ai');
                 messages.push({ "role": "assistant", "content": aiResponse });
             } else {
-                const errorText = await response.text();
-                appendMessage(`❌ خطأ من السيرفر: ${response.status}`, 'ai');
-                console.error(errorText);
+                appendMessage(`❌ السيرفر رفض الطلب: ${response.status}`, 'ai');
             }
 
         } catch (error) {
             document.getElementById(loadingId).remove();
-            appendMessage('❌ فشل الاتصال بالسيرفر. تأكد من الإنترنت ومفتاح الـ API.', 'ai');
+            appendMessage('❌ فشل الاتصال تماماً.', 'ai');
             console.error(error);
         }
     }
 
-    // دالة لإضافة الفقاعات النصية داخل الشات
     function appendMessage(text, sender) {
         const chatBox = document.getElementById('chatBox');
         const msgDiv = document.createElement('div');
-        const id = 'msg_' + Date.now() + Math.random().toString(36).substr(2, 5);
-        
+        const id = 'msg_' + Date.now();
         msgDiv.id = id;
         msgDiv.className = `message ${sender}`;
         msgDiv.innerText = text;
-        
         chatBox.appendChild(msgDiv);
-        chatBox.scrollTop = chatBox.scrollHeight; // التمرير التلقائي لأسفل
+        chatBox.scrollTop = chatBox.scrollHeight;
         return id;
     }
 
-    // تشغيل الإرسال عند الضغط على زر Enter
     function handleKeyPress(e) {
         if (e.key === 'Enter') sendMessage();
     }
 </script>
+
 
 </body>
 </html>
